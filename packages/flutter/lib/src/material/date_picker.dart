@@ -2103,6 +2103,22 @@ class _CalendarDateRangePickerState extends State<_CalendarDateRangePicker> {
     });
   }
 
+  /// The day the keyboard navigation starts from.
+  ///
+  /// It has to be a day the picker allows. Today can sit outside the range of
+  /// selectable days, and when it does, every arrow key press moves to a day the
+  /// picker rejects, so focus never reaches the calendar at all.
+  DateTime get _initialFocusedDay {
+    final DateTime initialDay = _startDate ?? widget.initialStartDate ?? widget.currentDate;
+    if (initialDay.isBefore(widget.firstDate)) {
+      return widget.firstDate;
+    }
+    if (initialDay.isAfter(widget.lastDate)) {
+      return widget.lastDate;
+    }
+    return initialDay;
+  }
+
   Widget _buildMonthItem(BuildContext context, int index, bool beforeInitialMonth) {
     final int monthIndex = beforeInitialMonth
         ? _initialMonthIndex - index - 1
@@ -2135,7 +2151,7 @@ class _CalendarDateRangePickerState extends State<_CalendarDateRangePicker> {
             calendarDelegate: widget.calendarDelegate,
             firstDate: widget.firstDate,
             lastDate: widget.lastDate,
-            initialFocusedDay: _startDate ?? widget.initialStartDate ?? widget.currentDate,
+            initialFocusedDay: _initialFocusedDay,
             // In order to prevent performance issues when displaying the
             // correct initial month, 2 `SliverList`s are used to split the
             // months. The first item in the second SliverList is the initial

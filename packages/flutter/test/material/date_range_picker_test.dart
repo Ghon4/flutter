@@ -744,6 +744,54 @@ void main() {
   });
 
   group('Keyboard navigation', () {
+    testWidgets('Arrow keys reach the allowed range when today is outside it', (
+      WidgetTester tester,
+    ) async {
+      // Regression test for https://github.com/flutter/flutter/issues/199620.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: Builder(
+              builder: (BuildContext context) {
+                return ElevatedButton(
+                  onPressed: () {
+                    showDateRangePicker(
+                      context: context,
+                      firstDate: DateTime(2027, 3, 10),
+                      lastDate: DateTime(2027, 3, 20),
+                      currentDate: DateTime(2027, 3, 2),
+                      initialEntryMode: DatePickerEntryMode.calendarOnly,
+                      saveText: 'SAVE',
+                    );
+                  },
+                  child: const Text('Go'),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Go'));
+      await tester.pumpAndSettle();
+
+      Future<void> press(LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+      }
+
+      // Today is March 2, before the first selectable day, so keyboard
+      // navigation has to start on a day the picker allows.
+      await press(LogicalKeyboardKey.tab);
+      await press(LogicalKeyboardKey.tab);
+      await press(LogicalKeyboardKey.arrowDown);
+      await press(LogicalKeyboardKey.space);
+      await press(LogicalKeyboardKey.arrowRight);
+      await press(LogicalKeyboardKey.space);
+
+      final TextButton save = tester.widget<TextButton>(find.widgetWithText(TextButton, 'SAVE'));
+      expect(save.onPressed, isNotNull);
+    });
+
     testWidgets('Can toggle to calendar entry mode', (WidgetTester tester) async {
       await preparePicker(tester, (Future<DateTimeRange?> range) async {
         expect(find.byType(TextField), findsNothing);
