@@ -1219,10 +1219,14 @@ abstract class RenderTwoDimensionalViewport extends RenderBox implements RenderA
       case AxisDirection.down:
         return showVertical(rect);
       case null:
-        // Update rect after revealing in one axis before revealing in the next.
-        rect = showHorizontal(rect) ?? rect;
+        // Both axes read `rect` in the descendant's coordinate system, so each
+        // one is given the original rect. A result from one axis is in the
+        // viewport's coordinates, and passing it to the other would count the
+        // descendant's position twice.
+        final Rect? horizontalRect = showHorizontal(rect);
+        final Rect? verticalRect = showVertical(rect);
         // We only return the final rect after both have been revealed.
-        rect = showVertical(rect);
+        rect = verticalRect ?? horizontalRect;
         if (rect == null) {
           // `descendant` is between leading and trailing edge and hence already
           //  fully shown on screen.

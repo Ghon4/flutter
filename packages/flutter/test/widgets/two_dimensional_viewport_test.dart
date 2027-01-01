@@ -2642,6 +2642,26 @@ void main() {
         );
       });
 
+      testWidgets('showOnScreen leaves an axis alone when the child is visible on it', (
+        WidgetTester tester,
+      ) async {
+        // Regression test for https://github.com/flutter/flutter/issues/199723.
+        await tester.pumpWidget(simpleBuilderTest(useCacheExtent: true));
+        const vicinity = ChildVicinity(xIndex: 4, yIndex: 1);
+        final RenderTwoDimensionalViewport viewport = getViewport(
+          tester,
+          const ValueKey<ChildVicinity>(vicinity),
+        );
+
+        // (4, 1) spans x 800..1000 and y 200..400 in an 800x600 view: fully
+        // visible vertically, 200 px out to the right.
+        tester.renderObject(findKey(vicinity)).showOnScreen();
+        await tester.pump();
+
+        expect(viewport.horizontalOffset.pixels, 200);
+        expect(viewport.verticalOffset.pixels, 0);
+      });
+
       testWidgets('both axes', (WidgetTester tester) async {
         await tester.pumpWidget(simpleBuilderTest(useCacheExtent: true));
 
@@ -2675,7 +2695,10 @@ void main() {
         // Now in view
         expect(
           tester.getRect(findKey(const ChildVicinity(xIndex: 5, yIndex: 4))),
-          const Rect.fromLTRB(600.0, 200.0, 800.0, 400.0),
+          // Revealed at the smallest offset that shows the child: its bottom
+          // edge on the viewport's bottom edge. The previous value, 200, was
+          // the descendant's own offset counted twice.
+          const Rect.fromLTRB(600.0, 400.0, 800.0, 600.0),
         );
 
         // If already visible, no change
@@ -2690,7 +2713,7 @@ void main() {
         await tester.pump();
         expect(
           tester.getRect(findKey(const ChildVicinity(xIndex: 5, yIndex: 4))),
-          const Rect.fromLTRB(600.0, 200.0, 800.0, 400.0),
+          const Rect.fromLTRB(600.0, 400.0, 800.0, 600.0),
         );
       });
 
@@ -2856,7 +2879,10 @@ void main() {
         // Now in view
         expect(
           tester.getRect(findKey(const ChildVicinity(xIndex: 5, yIndex: 4))),
-          const Rect.fromLTRB(0.0, 200.0, 200.0, 400.0),
+          // Revealed at the smallest offset that shows the child: its top edge
+          // on the viewport's top edge. The previous value, 200, was the
+          // descendant's own offset counted twice.
+          const Rect.fromLTRB(0.0, 0.0, 200.0, 200.0),
         );
 
         // If already visible, no change
@@ -2871,7 +2897,7 @@ void main() {
         await tester.pump();
         expect(
           tester.getRect(findKey(const ChildVicinity(xIndex: 5, yIndex: 4))),
-          const Rect.fromLTRB(0.0, 200.0, 200.0, 400.0),
+          const Rect.fromLTRB(0.0, 0.0, 200.0, 200.0),
         );
       });
     });
