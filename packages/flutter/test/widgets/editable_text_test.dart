@@ -69,6 +69,33 @@ TextEditingValue collapsedAtEnd(String text) {
 }
 
 void main() {
+  testWidgets('Vertical caret movement keeps text typed since the last frame', (
+    WidgetTester tester,
+  ) async {
+    // Regression test for https://github.com/flutter/flutter/issues/199711.
+    final controller = TextEditingController(text: 'first\nsecond');
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: TextField(controller: controller, maxLines: null, autofocus: true)),
+      ),
+    );
+    await tester.pump();
+
+    // The engine delivers text between frames: the controller holds it and the
+    // widget tree has not rebuilt yet.
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'first\nsecondX',
+        selection: TextSelection.collapsed(offset: 13),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pump();
+
+    expect(controller.text, 'first\nsecondX');
+  });
+
   late TextEditingController controller;
   late FocusNode focusNode;
   late FocusScopeNode focusScopeNode;

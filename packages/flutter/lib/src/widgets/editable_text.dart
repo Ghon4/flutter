@@ -2806,14 +2806,6 @@ class EditableTextState extends State<EditableText>
     });
   }
 
-  TextEditingValue get _textEditingValueforTextLayoutMetrics {
-    final Widget? editableWidget = _editableKey.currentContext?.widget;
-    if (editableWidget is! _Editable) {
-      throw StateError('_Editable must be mounted.');
-    }
-    return editableWidget.value;
-  }
-
   /// Copy current selection to [Clipboard].
   @override
   void copySelection(SelectionChangedCause cause) {
@@ -6817,8 +6809,14 @@ class _UpdateTextSelectionVerticallyAction<T extends DirectionalCaretMovementInt
     assert(state._value.selection.isValid);
 
     final bool collapseSelection = intent.collapseSelection || !state.widget.selectionEnabled;
-    final TextEditingValue value = state._textEditingValueforTextLayoutMetrics;
-    if (!value.selection.isValid) {
+    // The current value, not the one the last frame built with: text typed since
+    // then is in the controller already, and writing the older value back would
+    // drop it.
+    final TextEditingValue value = state._value;
+    // Vertical movement walks the lines the render object laid out, so it needs
+    // a selection on the render object as well as one in the value.
+    final TextSelection? renderSelection = state.renderEditable.selection;
+    if (!value.selection.isValid || renderSelection == null || !renderSelection.isValid) {
       return;
     }
 
@@ -6829,7 +6827,7 @@ class _UpdateTextSelectionVerticallyAction<T extends DirectionalCaretMovementInt
 
     final VerticalCaretMovementRun currentRun =
         _verticalMovementRun ??
-        state.renderEditable.startVerticalCaretMovement(state.renderEditable.selection!.extent);
+        state.renderEditable.startVerticalCaretMovement(renderSelection.extent);
 
     final bool shouldMove = intent is ExtendSelectionVerticallyToAdjacentPageIntent
         ? currentRun.moveByOffset((intent.forward ? 1.0 : -1.0) * state.renderEditable.size.height)
